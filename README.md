@@ -70,13 +70,13 @@ npm run dev
 
 글 주소를 비우면 자동으로 생성됩니다. 저장 후 주소는 고정됩니다. 예약 발행 시각 지정 등은 `npm run db:studio`로 Prisma Studio를 열어 처리할 수 있습니다. slug는 영문 소문자, 숫자, 하이픈으로 고유하게 지정하세요. title, category, summary, content를 입력하고 publishedAt을 비워두면 초안으로 저장합니다. 발행 시각이 지나면 공개되며 날짜는 한국 시간으로 표시합니다.
 
-content는 Markdown입니다. public/photo.jpg를 넣고 본문에 다음처럼 작성하세요.
+관리자 편집기에서는 표와 사진을 본문에서 바로 편집합니다. 초기 데이터의 Markdown도 지원합니다. public/photo.jpg를 넣고 본문에 다음처럼 작성하세요.
 
 ```md
 ![사진 설명](/photo.jpg)
 ```
 
-외부 이미지의 HTTPS 주소도 사용할 수 있습니다. public 파일은 배포에 포함해야 합니다. 사이트 내 파일 업로드 기능은 아직 없습니다.
+외부 이미지의 HTTPS 주소도 사용할 수 있습니다. public 파일은 배포에 포함해야 합니다. 편집기에서 **사진 첨부**를 누르거나 사진을 붙여넣으면 PostgreSQL에 저장됩니다.
 
 content/posts의 Markdown은 초기 데이터입니다. npm run db:seed는 새 slug만 추가하며 기존 DB 글은 변경하지 않습니다.
 

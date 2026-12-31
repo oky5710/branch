@@ -131,3 +131,44 @@ test("관리자 인증과 초안 작성, 발행, 수정, 삭제", async () => {
   assert.equal((await fetch(detail)).status, 404);
   assert.match((await send("logout")).headers.get("set-cookie"), /Max-Age=0/i);
 });
+
+test("사진은 관리자만 첨부하고 공개 글에서 사용하는 동안만 방문자에게 제공한다", async () => {
+  const headers = { origin, "content-type": "application/json" };
+  const auth = await fetch(origin + "/admin/api", {
+    method: "POST", headers, body: JSON.stringify({ action: "login", password: env.ADMIN_PASSWORD }),
+  });
+  const cookie = auth.headers.get("set-cookie").split(";")[0];
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWP4//8/AAX+Av5Y8msOAAAAAElFTkSuQmCC", "base64");
+  const upload = (body, session = cookie, source = origin) => fetch(origin + "/admin/images", {
+    method: "POST", headers: { origin: source, cookie: session, "content-type": "image/png" }, body,
+  });
+  assert.equal((await upload(png, "")).status, 401);
+  assert.equal((await upload(png, cookie, "https://example.org")).status, 403);
+  assert.equal((await upload("invalid")).status, 415);
+  const result = await upload(png);
+  assert.equal(result.status, 200);
+  const { url } = await result.json();
+  const photo = origin + url;
+  const draft = await db.post.create({ data: { ...post, slug: "image-test", content: `![사진](${url})` } });
+  const where = { id: draft.id };
+  assert.equal((await fetch(photo)).status, 404);
+  assert.equal((await fetch(photo, { headers: { cookie } })).status, 200);
+  await db.post.update({ where, data: { publishedAt: new Date() } });
+  const image = await fetch(photo);
+  assert.equal(image.headers.get("content-type"), "image/webp");
+  assert.equal(Buffer.from(await image.arrayBuffer()).toString("ascii", 8, 12), "WEBP");
+  assert.ok((await (await fetch(origin + "/posts/image-test")).text()).includes(url));
+  await db.post.delete({ where });
+  assert.equal((await fetch(photo)).status, 404);
+});
+
+test("편집기의 한글 표와 이미지를 표시하고 위험한 HTML을 제거한다", async () => {
+  const content = '<div data-branch><p>사진과 표</p><img src="/hills.svg" onerror="alert(42)" alt="풍경"><table><tbody><tr><th colspan="2">내용</th></tr><tr><td>서울</td><td>부산</td></tr></tbody></table><script>alert(42)</script></div>';
+  await db.post.create({ data: { ...post, slug: "rich-test", content, publishedAt: new Date() } });
+  const html = (await (await fetch(origin + "/posts/rich-test")).text()).split("<article>")[1].split("</article>")[0];
+  assert.match(html, /<table>/);
+  assert.match(html, /<td>서울<\/td>/);
+  assert.match(html, /colSpan="2"/i);
+  assert.match(html, /alt="풍경"/);
+  assert.doesNotMatch(html, /alert\(42\)|onerror|<script/i);
+});

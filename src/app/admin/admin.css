@@ -30,3 +30,23 @@
   padding: 12px; border: 1px solid #ccd4c7; border-radius: 6px; outline-color: #426647;
 }
 .admin button:disabled { opacity: .55; cursor: default; }
+.admin .format-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  padding: 8px; margin-bottom: 8px; background: #edf0e7; border-radius: 8px;
+}
+.admin .format-bar button { font-size: 14px; padding: 7px 10px; border-color: transparent; }
+.admin .format-bar input[hidden] { display: none; }
+.admin .preview { border: 1px solid #ccd4c7; border-radius: 6px; }
+.admin .preview .prose { margin: 12px 0; padding: 8px 0; }
+.writing { min-width: 0; }
+.writing .tiptap {
+  min-height: 46vh; padding: 18px; border: 1px solid #ccd4c7; border-radius: 6px;
+  background: #fffefb; font: 17px/1.9 system-ui, sans-serif; outline-color: #426647;
+}
+.writing .tiptap > :first-child { margin-top: 0; }
+.writing .tiptap a { color: #426647; text-decoration: underline; }
+.writing .tiptap .selectedCell { background: #d6e4d0; }
+.writing .tiptap .ProseMirror-selectednode { outline: 2px solid #426647; }
+.writing .tiptap img.ProseMirror-separator { display: inline; margin: 0; }
+.writing .format-bar button[aria-pressed=true] { background: #d1e0cb; color: #183b21; }
+.admin .preview { height: auto; }

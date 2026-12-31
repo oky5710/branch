@@ -58,3 +58,14 @@ blockquote { margin: 32px 0; border-left: 3px solid #65826a; padding-left: 24px;
   .row b { display: none; }
 }
 footer a { float: right; }
+.prose, .writing .tiptap { overflow-wrap: anywhere; line-break: strict; }
+:is(.prose, .writing .tiptap) table {
+  border-collapse: collapse; table-layout: fixed; width: 100%; font: 16px/1.6 system-ui, sans-serif;
+}
+:is(.prose, .writing .tiptap) :is(td, th) {
+  border: 1px solid #bcc9ba; padding: 9px 12px; text-align: left; vertical-align: top;
+}
+:is(.prose, .writing .tiptap) th { background: #e9efe5; }
+:is(.prose, .writing .tiptap) :is(th, td) p { margin: 0; }
+:is(.prose, .writing .tiptap) img { display: block; max-width: 100%; height: auto; margin: 1em auto; }
+.prose p:empty { min-height: 1em; }

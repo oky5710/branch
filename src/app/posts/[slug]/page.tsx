@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Markdown from "react-markdown";
+import { BodyContent } from "../../body-content";
 import { getPost } from "@/lib/posts";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -23,7 +23,7 @@ export default async function Post(props: Props) {
     <article>
       <small>{post.category} · <time dateTime={post.date}>{post.date}</time></small>
       <h1>{post.title}</h1>
-      <div className="prose"><Markdown>{post.content}</Markdown></div>
+      <BodyContent content={post.content} />
       <Link href="/#posts">← 글 모음으로</Link>
     </article>
   );

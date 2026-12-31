@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { Post } from "@prisma/client";
-import Markdown from "react-markdown";
+import { BodyContent } from "../body-content";
+import { RichEditor } from "./rich-editor";
 
 function useSubmit() {
   const [error, setError] = useState("");
@@ -62,24 +63,10 @@ export function Editor({ post, categories }: { post: Post | null; categories: st
   const [title, setTitle] = useState(post?.title ?? "");
   const [content, setContent] = useState(post?.content ?? "");
   const [preview, setPreview] = useState(false);
-  const area = useRef<HTMLTextAreaElement>(null);
-  function insertImage() {
-    const url = window.prompt("이미지 주소 (https:// 또는 /로 시작)");
-    if (!url) return;
-    if (!/^(https:\/\/|\/(?!\/))[^\s<>\\]+$/.test(url)) return window.alert("이미지 주소를 확인하세요.");
-    const alt = window.prompt("이미지 설명", "사진");
-    if (alt === null) return;
-    const input = area.current!;
-    const start = input.selectionStart;
-    const image = `\n\n![${alt.replace(/[\[\]\\]/g, "")}](<${url}>)\n\n`;
-    setContent(content.slice(0, start) + image + content.slice(input.selectionEnd));
-    requestAnimationFrame(() => {
-      input.focus();
-      input.setSelectionRange(start + image.length, start + image.length);
-    });
-  }
+  const [uploading, setUploading] = useState(false);
   return <form className="admin" onSubmit={e => {
     e.preventDefault();
+    if (uploading) return;
     const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
     if (!action || (action === "delete" && !confirm("이 글을 영구 삭제할까요?"))) return;
     if (action === "draft" && post?.publishedAt && !confirm("발행을 취소하고 초안으로 돌릴까요?")) return;
@@ -91,7 +78,7 @@ export function Editor({ post, categories }: { post: Post | null; categories: st
         {preview ? "미리보기 닫기" : "미리보기"}
       </button>
     </div>
-    <fieldset disabled={pending}>
+    <fieldset disabled={pending || uploading}>
       <input aria-label="제목" className="title" placeholder="제목을 입력하세요" value={title} onChange={e => setTitle(e.target.value)} />
       <div className="columns">
         <div>
@@ -121,11 +108,10 @@ export function Editor({ post, categories }: { post: Post | null; categories: st
         <label>글 주소<input name="slug" defaultValue={post?.slug} readOnly={!!post} placeholder="비워두면 자동 생성" /></label>
       </div>
       <label>요약<input name="summary" defaultValue={post?.summary} placeholder="목록에 표시할 한 줄" /></label>
-      <div className="tools"><label htmlFor="content">본문 · Markdown</label>
-        <button type="button" onClick={insertImage}>＋ 이미지 주소</button></div>
+      <div className="tools"><span>본문</span><small>사진을 끌어놓거나 붙여넣으세요 · 장당 최대 10MB</small></div>
       <div className={preview ? "columns" : ""}>
-        <textarea id="content" ref={area} placeholder="이야기를 시작하세요…" value={content} onChange={e => setContent(e.target.value)} />
-        {preview && <section className="preview"><h1>{title}</h1><div className="prose"><Markdown>{content}</Markdown></div></section>}
+        <RichEditor content={content} onChange={setContent} uploading={uploading} setUploading={setUploading} />
+        {preview && <section className="preview"><h1>{title}</h1><BodyContent content={content} /></section>}
       </div>
       {error && <p role="alert">{error}</p>}
       <div className="tools">

@@ -24,3 +24,9 @@ model Post {
 model Category {
   name String @id
 }
+
+model Image {
+  id        String   @id @default(uuid())
+  data      Bytes
+  createdAt DateTime @default(now())
+}
