@@ -31,14 +31,28 @@ previous=$("${compose[@]}" ps -q app)
   exit 1
 }
 old_image=$(docker inspect --format '{{.Image}}' "$previous")
+# The build can replace the only tag pointing at the running image.
+# After an interrupted deployment :local may already point at a different build.
+rollback=false
+if docker image tag "$old_image" branch-journal:previous; then
+  rollback=true
+elif docker image inspect "$old_image" >/dev/null 2>&1; then
+  echo "Could not preserve the running image. Stopping before build." >&2
+  exit 1
+else
+  echo "Running image unavailable. No automatic rollback for this deployment." >&2
+fi
 git merge --ff-only "$target"
 echo "Building $target"
 "${compose[@]}" build app
-docker image tag "$old_image" branch-journal:previous
 start_app() {
   "${compose[@]}" up -d --no-deps --no-build --wait --wait-timeout 150 app
 }
 if ! start_app; then
+  if [[ "$rollback" != true ]]; then
+    echo "App failed and no verified rollback image is available." >&2
+    exit 1
+  fi
   echo "New app failed. Attempting to restore the previous image." >&2
   docker image tag branch-journal:previous branch-journal:local
   start_app

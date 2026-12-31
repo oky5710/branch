@@ -77,5 +77,5 @@ journalctl -u branch-deploy.service -f
 ### 운영 점검
 
 - 서버는 22번 포트에서 Actions 러너의 SSH 연결과 강제 명령을 지정한 root 공개키 로그인을 허용해야 한다. 설치한 키는 임의의 셸 명령이나 포트 포워딩에 사용할 수 없다. main 변경은 운영 서버에서 실행되므로 저장소 쓰기 권한과 브랜치 보호 설정을 관리한다.
-- 빌드 중 기존 앱을 유지한다. 교체 후 상태 확인에 실패하면 직전 이미지로 복구를 시도한다. DB 마이그레이션은 되돌리지 않는다. 실패 원인을 해결한 뒤 Actions에서 Deploy Branch를 다시 실행한다.
+- 빌드 전에 실행 중인 앱의 이미지에 복구용 태그를 붙인다. 이전 배포 중 이미지가 이미 사라졌다면 해당 배포에서는 자동 복구를 건너뛴다. 빌드 중 기존 앱을 유지한다. 교체 후 상태 확인에 실패하면 직전 이미지로 복구를 시도한다. DB 마이그레이션은 되돌리지 않는다. 실패 원인을 해결한 뒤 Actions에서 Deploy Branch를 다시 실행한다.
 - 상태는 `systemctl status branch-deploy.service`, 로그는 `journalctl -u branch-deploy.service -n 100`으로 확인한다. 자동 배포를 중지하려면 GitHub에서 워크플로를 비활성화하고 /root/.ssh/authorized_keys에서 branch-production 항목만 제거한다.
