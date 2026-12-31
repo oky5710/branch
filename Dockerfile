@@ -17,9 +17,12 @@ FROM base AS runtime
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/.next ./.next
-COPY package.json next.config.mjs ./
-COPY public ./public
-COPY prisma ./prisma
+# The deployment checkout uses umask 077. Runtime files must be readable by node.
+COPY --chown=node:node package.json next.config.mjs ./
+COPY --chown=node:node public ./public
+COPY --chown=node:node prisma ./prisma
 USER node
+RUN node -e "require('./package.json')" && test -r next.config.mjs && test -r prisma/schema.prisma \
+    && for migration in prisma/migrations/*/migration.sql; do test -r "$migration" || exit 1; done
 EXPOSE 3000
 CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && exec ./node_modules/.bin/next start -H 0.0.0.0"]

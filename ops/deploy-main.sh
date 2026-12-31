@@ -49,6 +49,19 @@ start_app() {
   "${compose[@]}" up -d --no-deps --no-build --wait --wait-timeout 150 app
 }
 if ! start_app; then
+  # The rollback removes the failed container. Keep its diagnostics on the host only.
+  failure_log="$STATE_DIRECTORY/last-app-failure.log"
+  {
+    echo "Commit $target"
+    failed=$("${compose[@]}" ps -aq app)
+    if [[ -n "$failed" && "$failed" != "$previous" ]]; then
+      docker inspect --format 'status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} error={{.State.Error}} health={{json .State.Health}}' "$failed"
+      docker logs --timestamps --tail 80 "$failed"
+    else
+      echo "No replacement app container found."
+    fi
+  } > "$failure_log" 2>&1 || echo "Could not collect all app diagnostics." >&2
+  echo "Check $failure_log on the server." >&2
   if [[ "$rollback" != true ]]; then
     echo "App failed and no verified rollback image is available." >&2
     exit 1
