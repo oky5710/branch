@@ -22,7 +22,7 @@ export default async function Home() {
         name: siteName, url: siteUrl + "/", inLanguage: "ko-KR", description: siteDescription,
       }) }} />
       <section className="hero">
-        <h1>느리게 써 내려간 하루의 조각들</h1>
+        <h1>인간으로 살아간다는 것의 기괴함과 경이로움</h1>
       </section>
       <section id="posts">
         <h2>글 모음 <sup>{posts.length}</sup></h2>
