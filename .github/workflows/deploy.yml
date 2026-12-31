@@ -1,0 +1,34 @@
+name: Deploy Branch
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: branch-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Deploy main over SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.BRANCH_DEPLOY_KEY }}
+          KNOWN_HOST: ${{ secrets.BRANCH_KNOWN_HOST }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keydir=$(mktemp -d)
+          trap 'rm -f "$keydir/key" "$keydir/hosts"; rmdir "$keydir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$keydir/key"
+          printf '%s\n' "$KNOWN_HOST" > "$keydir/hosts"
+          read -r host type _ <<< "$KNOWN_HOST"
+          [[ "$type" == ssh-ed25519 && "$host" =~ ^[0-9.]+$ ]]
+          ssh -T -i "$keydir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$keydir/hosts" \
+            "root@$host" "deploy $GITHUB_SHA"

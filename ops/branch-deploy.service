@@ -1,0 +1,13 @@
+[Unit]
+Description=Deploy Branch from GitHub main
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/sites/branch
+StateDirectory=branch-deploy
+StateDirectoryMode=0700
+ExecStart=/usr/local/sbin/branch-deploy
+TimeoutStartSec=45min

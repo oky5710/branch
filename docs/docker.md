@@ -55,3 +55,27 @@ docker compose --env-file .env.docker logs --tail=60 app
 ```
 
 중지할 때는 `docker compose --env-file .env.docker down`을 사용한다. -v 옵션은 DB 볼륨까지 삭제한다.
+
+## main 푸시 자동 배포
+
+이 구성은 /srv/sites/branch에 Git으로 설치된 Ubuntu 서버에서 사용한다. GitHub Actions가 main 푸시 또는 수동 실행 시 SSH로 배포를 요청한다. 서버가 GitHub의 최신 main을 한 번 가져오며 대기 중에는 조회하지 않는다. 여러 번 연속 푸시하면 중간 버전을 건너뛸 수 있다.
+
+### 최초 설정
+
+1. GitHub Actions 저장소 시크릿 BRANCH_DEPLOY_KEY에는 ops/branch-deploy.pub와 짝인 OpenSSH 개인키를 등록한다. BRANCH_KNOWN_HOST에는 서버의 신뢰할 수 있는 known_hosts 한 줄을 등록한다. 형식은 IPv4 주소, ssh-ed25519, 호스트 공개키 순이다. 개인키는 저장소에 넣지 않는다.
+2. 운영 DB를 백업한다. root 터미널에서 아래 명령을 실행한다.
+
+```sh
+cd /srv/sites/branch
+git pull --ff-only origin main
+bash ops/install.sh
+journalctl -u branch-deploy.service -f
+```
+
+설치 시 최초 배포를 시작한다. 로그 확인은 Ctrl+C로 마친다. 기존 .env.docker와 branch_pgdata를 그대로 유지한다. 이후 main에 푸시하면 별도의 서버 명령이 필요 없다. ops의 시스템 서비스나 스크립트를 변경했다면 검토 후 설치 명령을 다시 실행한다.
+
+### 운영 점검
+
+- 서버는 22번 포트에서 Actions 러너의 SSH 연결과 강제 명령을 지정한 root 공개키 로그인을 허용해야 한다. 설치한 키는 임의의 셸 명령이나 포트 포워딩에 사용할 수 없다. main 변경은 운영 서버에서 실행되므로 저장소 쓰기 권한과 브랜치 보호 설정을 관리한다.
+- 빌드 중 기존 앱을 유지한다. 교체 후 상태 확인에 실패하면 직전 이미지로 복구를 시도한다. DB 마이그레이션은 되돌리지 않는다. 실패 원인을 해결한 뒤 Actions에서 Deploy Branch를 다시 실행한다.
+- 상태는 `systemctl status branch-deploy.service`, 로그는 `journalctl -u branch-deploy.service -n 100`으로 확인한다. 자동 배포를 중지하려면 GitHub에서 워크플로를 비활성화하고 /root/.ssh/authorized_keys에서 branch-production 항목만 제거한다.
