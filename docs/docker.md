@@ -38,6 +38,19 @@ journal.example.com {
 }
 ```
 
+## Docker에서 실행하는 Caddy
+
+운영 서버의 기존 외부 네트워크는 `web`이다. 앱은 기본 네트워크와 프록시 네트워크를 함께 사용하며 DB는 기본 네트워크만 사용한다. 다른 프로젝트의 db 서비스와 이름이 겹치지 않도록 Compose v2의 프로젝트별 DB 컨테이너 이름을 사용한다.
+
+신규 설치 시 docker-init.sh는 독립 네트워크를 설정한다. 기존 Caddy와 연결하려면 .env.docker에 다음 두 값을 설정하고 앱을 다시 생성한다.
+
+```dotenv
+BRANCH_PROXY_NETWORK=web
+BRANCH_PROXY_EXTERNAL=true
+```
+
+두 값이 없는 기존 환경에서는 위 운영 설정이 기본이다. Caddy 없이 설치한 기존 환경에서는 BRANCH_PROXY_NETWORK를 branch_proxy로, BRANCH_PROXY_EXTERNAL을 false로 지정한다. 운영 Caddy의 대상은 `branch-app-1:3000`이다.
+
 ## 운영
 
 같은 디렉터리에서 실행해야 기본 Compose 프로젝트와 pgdata 볼륨 이름이 유지된다. 업데이트 전 DB를 백업하고 .env.docker도 별도 보관한다.

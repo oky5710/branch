@@ -22,8 +22,11 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://branch:${BRANCH_DB_PASSWORD:?missing password}@db:5432/branch
+      DATABASE_URL: postgresql://branch:${BRANCH_DB_PASSWORD:?missing password}@${COMPOSE_PROJECT_NAME}-db-1:5432/branch
       ADMIN_PASSWORD: ${BRANCH_ADMIN_PASSWORD:?Run sh docker-init.sh first}
+    networks:
+      - default
+      - proxy
     ports:
       - "127.0.0.1:${BRANCH_PORT:-3000}:3000"
     healthcheck:
@@ -32,6 +35,11 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+networks:
+  proxy:
+    name: ${BRANCH_PROXY_NETWORK:-web}
+    external: ${BRANCH_PROXY_EXTERNAL:-true}
 
 volumes:
   pgdata:
