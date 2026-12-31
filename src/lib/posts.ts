@@ -2,7 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { cache } from "react";
 
 const globalDb = globalThis as typeof globalThis & { db?: PrismaClient };
-const db = globalDb.db ?? new PrismaClient();
+export const db = globalDb.db ?? new PrismaClient();
 if (process.env.NODE_ENV !== "production") globalDb.db = db;
 
 const formatter = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" });

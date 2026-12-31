@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: branch
+      POSTGRES_USER: branch
+      POSTGRES_PASSWORD: ${BRANCH_DB_PASSWORD:?Run sh docker-init.sh first}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "branch", "-d", "branch"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    image: branch-journal:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://branch:${BRANCH_DB_PASSWORD:?missing password}@db:5432/branch
+      ADMIN_PASSWORD: ${BRANCH_ADMIN_PASSWORD:?Run sh docker-init.sh first}
+    ports:
+      - "127.0.0.1:${BRANCH_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  pgdata:

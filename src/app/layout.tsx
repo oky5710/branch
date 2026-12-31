@@ -15,7 +15,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <Link href="/#posts">글 모음</Link>
         </header>
         <main>{children}</main>
-        <footer>© branch</footer>
+        <footer>© branch <Link href="/admin">글 관리</Link></footer>
       </body>
     </html>
   );

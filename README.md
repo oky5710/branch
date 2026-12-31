@@ -58,13 +58,17 @@ npm run dev
 
 ## 문서
 
+- [Linux 서버 Docker Compose 배포](docs/docker.md)
+
 - [프로젝트 구조와 데이터 모델](docs/architecture.md)
 - [글 작성, 이미지와 공개 범위](docs/features.md)
 - [통합 테스트 실행 방법](docs/testing.md)
 
 ## 글과 이미지
 
-npm run db:studio로 Prisma Studio를 열고 Post에서 글을 추가하거나 편집합니다. slug는 영문 소문자, 숫자, 하이픈으로 고유하게 지정하세요. title, category, summary, content를 입력하고 publishedAt을 비워두면 초안으로 저장합니다. 발행 시각이 지나면 공개되며 날짜는 한국 시간으로 표시합니다.
+홈 하단 **글 관리** 또는 [관리자 화면](http://localhost:3000/admin)에서 로그인하고 **새 글**을 선택하세요. 처음 설정할 때는 `openssl rand -hex 24`로 만든 값을 .env의 ADMIN_PASSWORD에 넣고 서버를 재시작하세요. 24자 미만이면 관리 기능이 비활성화됩니다. 배포 환경에서는 HTTPS를 사용하세요.
+
+글 주소를 비우면 자동으로 생성됩니다. 저장 후 주소는 고정됩니다. 예약 발행 시각 지정 등은 `npm run db:studio`로 Prisma Studio를 열어 처리할 수 있습니다. slug는 영문 소문자, 숫자, 하이픈으로 고유하게 지정하세요. title, category, summary, content를 입력하고 publishedAt을 비워두면 초안으로 저장합니다. 발행 시각이 지나면 공개되며 날짜는 한국 시간으로 표시합니다.
 
 content는 Markdown입니다. public/photo.jpg를 넣고 본문에 다음처럼 작성하세요.
 

@@ -20,3 +20,7 @@ model Post {
 
   @@index([publishedAt])
 }
+
+model Category {
+  name String @id
+}

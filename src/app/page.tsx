@@ -8,8 +8,7 @@ export default async function Home() {
   return (
     <>
       <section className="hero">
-        <small>PERSONAL JOURNAL</small>
-        <h1>느리게 써 내려간<br />하루의 조각들</h1>
+        <h1>느리게 써 내려간 하루의 조각들</h1>
       </section>
       <section id="posts">
         <h2>글 모음 <sup>{posts.length}</sup></h2>

@@ -33,4 +33,4 @@ Branch는 Next.js 16 App Router, React 19, TypeScript로 만든 개인 창작 �
 | publishedAt | 시간대가 포함된 발행 시각. 빈 값 허용. 조회용 인덱스 적용 |
 | createdAt, updatedAt | 생성 시각과 Prisma에서 관리하는 수정 시각 |
 
-현재 모델은 Post 하나다. 작성자 관계와 역할 테이블은 없다. 로컬 DB 데이터는 `.local/pgdata`, 연결 정보는 `.env`에 저장하며 둘 다 Git에서 제외한다. 새 환경에서는 [설치 안내](../README.md)를 따른다.
+Post.category에는 글의 분류명을, Category에는 편집기에서 재사용하는 이름을 저장한다. 작성자 관계와 역할 테이블은 없다. 로컬 DB 데이터는 `.local/pgdata`, 연결 정보는 `.env`에 저장하며 둘 다 Git에서 제외한다. 새 환경에서는 [설치 안내](../README.md)를 따른다.

@@ -10,7 +10,7 @@ const url = new URL(process.env.DATABASE_URL);
 assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(url.hostname), "로컬 PostgreSQL만 사용하세요.");
 const schema = "branch_test_" + randomUUID().replaceAll("-", "");
 url.searchParams.set("schema", schema);
-const env = { ...process.env, DATABASE_URL: url.href };
+const env = { ...process.env, ADMIN_PASSWORD: randomUUID(), DATABASE_URL: url.href };
 const db = new PrismaClient({ datasourceUrl: url.href });
 let server;
 let origin;
@@ -90,4 +90,44 @@ test("시드를 다시 실행해도 기존 글의 수정 내용을 보존한다"
   seed();
   assert.equal(await db.post.count(), count);
   assert.equal((await db.post.findUniqueOrThrow({ where })).title, "수정한 제목");
+});
+
+test("관리자 인증과 초안 작성, 발행, 수정, 삭제", async () => {
+  let cookie = "";
+  const send = (action, data = {}, source = origin) => fetch(origin + "/admin/api", {
+    method: "POST", headers: { origin: source, cookie, "content-type": "application/json" },
+    body: JSON.stringify({ action, ...data }),
+  });
+  assert.equal((await send("draft")).status, 401);
+  assert.equal((await send("addCategory", { category: "test" })).status, 401);
+  assert.equal((await send("login", { password: "wrong" })).status, 401);
+  const auth = await send("login", { password: env.ADMIN_PASSWORD });
+  cookie = auth.headers.get("set-cookie").split(";")[0];
+  assert.equal((await send("draft", {}, "https://example.com")).status, 403);
+  const category = "여행 기록";
+  assert.equal((await send("addCategory", { category: " " })).status, 400);
+  for (const name of [category, " 여행 기록 "]) {
+    assert.equal((await send("addCategory", { category: name })).status, 200);
+  }
+  const editor = await (await fetch(origin + "/admin?edit=new", { headers: { cookie } })).text();
+  assert.equal(editor.match(/>여행 기록<\/option>/g)?.length, 1);
+  assert.match(editor, />산문<\/option>/);
+  const slug = "editor-test";
+  assert.equal((await send("draft", { ...post, slug, category })).status, 200);
+  assert.equal((await send("draft", { ...post, slug, category })).status, 409);
+  const read = () => db.post.findUniqueOrThrow({ where: { slug } });
+  const { id, updatedAt } = await read();
+  assert.equal((await read()).category, category);
+  const path = origin + "/admin?edit=" + id;
+  assert.match(await (await fetch(path)).text(), /관리자 로그인/);
+  assert.match(await (await fetch(path, { headers: { cookie } })).text(), /editor-test/);
+  const detail = origin + "/posts/" + slug;
+  assert.equal((await fetch(detail)).status, 404);
+  assert.equal((await send("publish", { ...post, id, version: updatedAt })).status, 200);
+  assert.equal((await fetch(detail)).status, 200);
+  assert.equal((await send("keep", { ...post, id, version: (await read()).updatedAt, title: "수정된 제목" })).status, 200);
+  assert.match(await (await fetch(detail)).text(), /수정된 제목/);
+  assert.equal((await send("delete", { id, version: (await read()).updatedAt })).status, 200);
+  assert.equal((await fetch(detail)).status, 404);
+  assert.match((await send("logout")).headers.get("set-cookie"), /Max-Age=0/i);
 });
