@@ -1,0 +1,42 @@
+{
+  "name": "branch",
+  "version": "1.0.0",
+  "description": "창작 플랫폼",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint src",
+    "db:start": "pg_ctl -D .local/pgdata -l .local/postgres.log -o \"-h 127.0.0.1 -p 55432 -k $PWD/.local\" start",
+    "db:stop": "pg_ctl -D .local/pgdata stop",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "node --env-file=.env prisma/seed.mjs",
+    "db:studio": "prisma studio",
+    "postinstall": "prisma generate",
+    "test": "npm run build && node --env-file=.env --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "gray-matter": "^4.0.3",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "prisma": "^6.19.3",
+    "typescript": "^6.0.3"
+  },
+  "private": true,
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "^8.0.0",
+      "effect": "^3.22.1"
+    }
+  }
+}
