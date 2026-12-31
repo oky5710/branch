@@ -8,7 +8,7 @@ FROM base AS build
 COPY package.json package-lock.json ./
 COPY prisma/schema.prisma ./prisma/
 RUN npm ci --no-audit --no-fund
-COPY tsconfig.json ./
+COPY tsconfig.json next.config.mjs ./
 COPY src ./src
 COPY public ./public
 RUN npm run build && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -17,7 +17,7 @@ FROM base AS runtime
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/.next ./.next
-COPY package.json ./
+COPY package.json next.config.mjs ./
 COPY public ./public
 COPY prisma ./prisma
 USER node

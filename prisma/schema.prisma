@@ -18,6 +18,10 @@ model Post {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
+  authorId String?
+  author   Member? @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([authorId])
   @@index([publishedAt])
 }
 
@@ -27,6 +31,30 @@ model Category {
 
 model Image {
   id        String   @id @default(uuid())
+  ownerId   String?
+  owner     Member?  @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   data      Bytes
   createdAt DateTime @default(now())
+}
+
+model Member {
+  id           String          @id @default(uuid())
+  email        String          @unique
+  passwordHash String?
+  googleSub    String?         @unique
+  isAdmin      Boolean         @default(false)
+  posts        Post[]
+  images       Image[]
+  createdAt    DateTime        @default(now())
+  sessions     MemberSession[]
+}
+
+model MemberSession {
+  digest    String   @id
+  memberId  String
+  expiresAt DateTime @db.Timestamptz(3)
+  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+  @@index([expiresAt])
 }

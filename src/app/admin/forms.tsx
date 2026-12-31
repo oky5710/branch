@@ -46,7 +46,7 @@ export function Session({ action }: { action: "login" | "logout" }) {
   </form>;
 }
 
-export function Editor({ post, categories }: { post: Post | null; categories: string[] }) {
+export function Editor({ post, categories, admin }: { admin: boolean; post: Post | null; categories: string[] }) {
   const [options, setOptions] = useState(categories);
   const [category, setCategory] = useState(post?.category.trim() || "일상");
   const [newName, setNewName] = useState<string | null>(null);
@@ -87,10 +87,10 @@ export function Editor({ post, categories }: { post: Post | null; categories: st
             <select id="category" name="category" value={category} onChange={e => setCategory(e.target.value)}>
               {options.map(name => <option key={name}>{name}</option>)}
             </select>
-            <button type="button" aria-expanded={newName !== null}
+            {admin && <button type="button" aria-expanded={newName !== null}
               onClick={() => setNewName(newName === null ? "" : null)}>
               {newName === null ? "＋ 추가" : "취소"}
-            </button>
+            </button>}
           </div>
           {newName !== null && <div className="category-controls">
             <input autoFocus aria-label="새 카테고리 이름" placeholder="새 카테고리 이름" maxLength={50}
@@ -116,7 +116,7 @@ export function Editor({ post, categories }: { post: Post | null; categories: st
       {error && <p role="alert">{error}</p>}
       <div className="tools">
         <button hidden value={post?.publishedAt ? "keep" : "draft"}>저장</button>
-        <div style={{marginRight:"auto"}}>{post && <button className="danger" value="delete">삭제</button>}</div>
+        <div style={{marginRight:"auto"}}>{admin && post && <button className="danger" value="delete">삭제</button>}</div>
         <button value="draft">{post?.publishedAt ? "초안으로 전환" : "임시저장"}</button>
         {post?.publishedAt && <button value="keep">수정 저장</button>}
         {!post?.publishedAt || post.publishedAt > new Date() ? <button className="primary" value="publish">지금 발행</button> : null}

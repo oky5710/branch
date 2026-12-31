@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/posts";
-import { authorized, login, logout } from "../session";
+import { viewer, login, logout } from "../session";
 
 function error(message: string, status = 400) {
   return Response.json({ message }, { status });
@@ -20,12 +20,14 @@ export async function POST(request: Request) {
     return await login(field("password"), origin.startsWith("https:"))
       ? Response.json({}) : error("비밀번호를 확인하세요.", 401);
   }
-  if (!await authorized()) return error("새 탭에서 다시 로그인한 뒤 저장하세요.", 401);
+  const user = await viewer();
+  if (!user) return error("새 탭에서 다시 로그인한 뒤 저장하세요.", 401);
   if (action === "logout") {
     await logout();
     return Response.json({});
   }
 
+  if (!user.admin && ["addCategory", "delete"].includes(action)) return error("관리자만 가능합니다.", 403);
   if (action === "addCategory") {
     const name = field("category").trim();
     if (!name || name.length > 50 || /[\r\n]/.test(name)) {
@@ -36,11 +38,13 @@ export async function POST(request: Request) {
   }
 
   const id = field("id");
-  const previous = id ? await db.post.findUnique({ where: { id } }) : null;
+  const scope = { id, authorId: user.admin ? undefined : user.id };
+  const previous = id ? await db.post.findUnique({ where: scope }) : null;
+  if (id && !previous) return error("글을 찾을 수 없습니다.", 404);
   if (id && (!previous || previous.updatedAt.toISOString() !== field("version"))) {
     return error("글이 변경되거나 삭제됐어요. 내용을 복사한 뒤 새로고침하세요.", 409);
   }
-  const where = { id, updatedAt: previous?.updatedAt };
+  const where = { ...scope, updatedAt: previous?.updatedAt };
   if (action === "delete" && previous) {
     await db.post.delete({ where });
     return Response.json({});
@@ -55,13 +59,18 @@ export async function POST(request: Request) {
   const publishedAt = action === "draft" ? null : action === "keep" ? previous?.publishedAt :
     previous?.publishedAt && previous.publishedAt <= new Date() ? previous.publishedAt : new Date();
   if (publishedAt && (!title || !content.trim())) return error("제목과 본문을 입력하세요.");
+  const category = field("category").trim() || "일상";
+  if (!user.admin && category !== previous?.category && !await db.category.findUnique({ where: { name: category } })
+    && !await db.post.findFirst({ where: { category, publishedAt: { lte: new Date() } }, select: { id: true } })) {
+    return error("목록에 있는 카테고리를 선택하세요.");
+  }
   const data = {
     slug, title: title || "제목 없는 글", content, publishedAt,
-    category: field("category").trim() || "일상", summary: field("summary").trim(),
+    category, summary: field("summary").trim(),
   };
   try {
     if (previous) await db.post.update({ where, data });
-    else await db.post.create({ data });
+    else await db.post.create({ data: { ...data, authorId: user.id } });
     return Response.json({});
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {

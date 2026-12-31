@@ -23,6 +23,8 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://branch:${BRANCH_DB_PASSWORD:?missing password}@${COMPOSE_PROJECT_NAME}-db-1:5432/branch
+      EMAIL_SIGNUP_ENABLED: ${EMAIL_SIGNUP_ENABLED:-false}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       ADMIN_PASSWORD: ${BRANCH_ADMIN_PASSWORD:?Run sh docker-init.sh first}
     networks:
       - default

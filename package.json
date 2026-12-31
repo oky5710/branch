@@ -16,6 +16,7 @@
     "test": "npm run build && node --env-file=.env --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/noto-serif-kr": "^6.0.2",
     "@prisma/client": "^6.19.3",
     "@tiptap/extension-image": "^3.35.3",
     "@tiptap/extension-table": "^3.35.3",
@@ -23,8 +24,10 @@
     "@tiptap/pm": "^3.35.3",
     "@tiptap/react": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
+    "google-auth-library": "^11.4.1",
     "gray-matter": "^4.0.3",
     "next": "^16.5.3",
+    "parse5": "^8.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",

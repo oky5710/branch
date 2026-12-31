@@ -23,7 +23,14 @@ export function RichEditor({ content, onChange, uploading, setUploading }: Props
     shouldRerenderOnTransaction: true,
     extensions: [
       StarterKit.configure({ link: { openOnClick: false }, heading: { levels: [2, 3] } }),
-      Image, TableKit, Markdown,
+      Image.configure({
+        resize: {
+          enabled: true,
+          directions: ["top-left", "top-right", "bottom-left", "bottom-right"],
+          minWidth: 48, minHeight: 32, alwaysPreserveAspectRatio: true,
+        },
+      }),
+      TableKit, Markdown,
     ],
     content: html ? content.slice(17, -6) : content,
     contentType: html ? "html" : "markdown",
@@ -124,6 +131,7 @@ export function RichEditor({ content, onChange, uploading, setUploading }: Props
       {button("표 삭제", () => run().deleteTable().run())}
     </div>}
     {editor.isActive("image") && <div className="format-bar">
+      <small>모서리를 드래그해 크기를 조절하세요.</small>
       {button("사진 설명 수정", () => {
         const alt = prompt("사진 설명", editor.getAttributes("image").alt);
         if (alt !== null) run().updateAttributes("image", { alt }).run();
