@@ -23,8 +23,9 @@ function useSubmit() {
       setError((await result.json()).message);
     } catch {
       setError("요청을 처리하지 못했어요. 연결을 확인하고 다시 시도하세요.");
+    } finally {
+      setPending(false);
     }
-    setPending(false);
   }
   return { error, pending, submit };
 }
