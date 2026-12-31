@@ -2,24 +2,65 @@
 
 Next.js App Router와 Prisma, PostgreSQL을 사용하는 개인 창작 공간입니다. 목록과 상세 페이지는 요청마다 DB를 조회합니다.
 
+## 빠른 실행
+
+이미 설정한 프로젝트 폴더에서 PostgreSQL이 실행 중이면 다음 명령만 입력하세요.
+
+```sh
+npm run dev
+```
+
+브라우저에서 [http://localhost:3000](http://localhost:3000)을 엽니다. 개발 서버는 터미널에서 `Ctrl+C`로 종료합니다.
+
+이 프로젝트의 `.local/pgdata`에 PostgreSQL 16을 초기화한 Mac에서는 재부팅 후 **먼저** `npm run db:start`를 실행하세요. 전용 DB는 55432 포트를 사용하며 `npm run db:stop`으로 종료합니다. 새로 복제한 저장소에는 이 DB가 포함되지 않습니다.
+
+## 처음 실행하는 경우
+
+Node.js 22.13 이상(22.x) 또는 24.x, npm, PostgreSQL을 준비하세요.
+
+### 1. 저장소 복제 및 설치
+
+```sh
+git clone https://github.com/oky5710/branch.git
+cd branch
+npm ci
+cp .env.example .env
+```
+
+### 2. 데이터베이스 연결
+
+실행 중인 PostgreSQL에 빈 데이터베이스를 만드세요. 로컬 기본 포트에서 현재 사용자에게 DB 생성 권한이 있다면 `createdb branch`를 사용하면 됩니다.
+
+`.env`의 `DATABASE_URL`을 실제 사용자명, 비밀번호, 포트, DB 이름에 맞게 수정하세요. 아래는 기본 포트 5432를 쓰는 예시입니다.
+
+```dotenv
+DATABASE_URL="postgresql://USER:PASSWORD@127.0.0.1:5432/branch"
+```
+
+### 3. 테이블 생성 및 서버 실행
+
+```sh
+npm run db:migrate
+npm run db:seed  # 예시 글이 필요할 때만 실행
+npm run dev
+```
+
+[홈](http://localhost:3000)에서 글 목록을 확인하세요. 예시 글을 추가하지 않았다면 빈 목록이 표시됩니다.
+
+## 개발 명령어
+
+| 명령어 | 용도 |
+| --- | --- |
+| `npm run db:studio` | Prisma Studio에서 글 조회 및 편집 |
+| `npm run lint` | ESLint 검사 |
+| `npm test` | 프로덕션 빌드 및 로컬 PostgreSQL 통합 테스트 |
+| `npm run build && npm start` | 프로덕션 빌드 후 서버 실행 |
+
 ## 문서
 
 - [프로젝트 구조와 데이터 모델](docs/architecture.md)
 - [글 작성, 이미지와 공개 범위](docs/features.md)
 - [통합 테스트 실행 방법](docs/testing.md)
-
-## 실행
-
-Node.js 22.13 이상(22.x) 또는 24.x와 PostgreSQL을 사용합니다. 새 환경에서는 빈 PostgreSQL DB를 준비하고 .env.example을 .env로 복사한 뒤 DATABASE_URL을 실제 접속 정보로 변경하세요.
-
-```sh
-npm ci
-npm run db:migrate
-npm run db:seed
-npm run dev
-```
-
-[홈](http://localhost:3000)을 엽니다. 이 Mac에는 .local/pgdata에 전용 PostgreSQL 16이 초기화되어 있습니다. 재부팅 후에는 npm run db:start로 시작하고 npm run db:stop으로 종료합니다. DB 데이터와 .env는 Git에서 제외됩니다. 운영 환경에서는 별도 DB를 연결하고 마이그레이션을 적용하세요.
 
 ## 글과 이미지
 
