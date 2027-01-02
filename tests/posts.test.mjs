@@ -71,6 +71,23 @@ test("최신순으로 정렬하고 발행 시각이 같으면 slug 순으로 표
   assert.deepEqual(links, ["alpha", "beta", "old"]);
 });
 
+test("책장은 공개된 분류마다 한 권을 표시하고 선택한 분류만 최신순으로 보여준다", async () => {
+  const category = "여행 & 기록";
+  await db.post.createMany({ data: [
+    { ...post, category, slug: "journey", publishedAt: new Date(1000) },
+    { ...post, category, slug: "journey-two", publishedAt: new Date(2000) },
+    { ...post, category: "초안 분류", slug: "hidden-book" },
+    { ...post, category: "예약 분류", slug: "later-book", publishedAt: new Date(Date.now() + 86400000) },
+  ] });
+  const html = await (await fetch(origin + "/?category=" + encodeURIComponent(category))).text();
+  assert.doesNotMatch(html, /초안 분류|예약 분류/);
+  assert.equal((html.match(/class="book"/g) ?? []).length, 2);
+  assert.match(html, /여행 &amp; 기록 · 글 2편/);
+  assert.match(html, /전체 글 보기/);
+  const links = [...html.matchAll(/href="\/posts\/([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(links, ["journey-two", "journey"]);
+});
+
 test("상세 페이지에 한국 날짜와 Markdown 이미지를 표시한다", async () => {
   await db.post.create({ data: { ...post, slug: "image", publishedAt: new Date("2020-01-01T15:00:00Z") } });
   const response = await fetch(origin + "/posts/image");
@@ -276,4 +293,41 @@ test("자동 저장은 공개본을 바꾸지 않고 수정 저장이 성공하�
   assert.equal((await send("keep", { ...edit, revision: 1 })).status, 200);
   assert.match(await (await fetch(origin + "/posts/auto-check")).text(), /비공개 수정본/);
   assert.equal(await db.autosave.count({ where: { id: { in: [data.autosaveId, edit.autosaveId] } } }), 0);
+});
+
+test("카테고리 관리자가 표지를 등록, 분류 변경, 제거하고 공개된 책에만 표지가 노출된다", async () => {
+  let cookie = "";
+  const save = (fields, file) => {
+    const body = new FormData();
+    for (const [key, value] of Object.entries(fields)) body.set(key, value);
+    if (file) body.set("cover", new Blob([file], { type: "image/png" }), "cover.png");
+    return fetch(origin + "/admin/categories/api", { method: "POST", headers: { origin, cookie }, body });
+  };
+  const name = "여행 앨범";
+  assert.equal((await save({ name })).status, 403);
+  const auth = await fetch(origin + "/admin/api", { method: "POST", headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ action: "login", password: env.ADMIN_PASSWORD }) });
+  cookie = auth.headers.get("set-cookie").split(";")[0];
+  assert.equal((await save({ name }, "invalid")).status, 400);
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWP4//8/AAX+Av5Y8msOAAAAAElFTkSuQmCC", "base64");
+  const result = await save({ name }, png);
+  assert.equal(result.status, 200);
+  const { coverId } = await result.json();
+  const url = origin + "/covers/" + coverId;
+  assert.equal((await fetch(url)).status, 404);
+  assert.equal((await fetch(url, { headers: {cookie} })).status, 200);
+  assert.equal((await save({ name })).status, 409);
+  const row = await db.post.create({data:{...post, category:name, slug:"cover-test", publishedAt:new Date()}});
+  const renamed = "도시 여행";
+  assert.equal((await save({ original:name, previousCover:coverId, name:renamed })).status, 200);
+  assert.equal((await db.post.findUniqueOrThrow({where:{id:row.id}})).category, renamed);
+  assert.equal((await fetch(url)).headers.get("content-type"), "image/webp");
+  const withCover = await (await fetch(origin)).text();
+  assert.ok(withCover.includes("/covers/" + coverId));
+  assert.match(withCover, /class="book-cover" role="img" aria-label="도시 여행"/);
+  assert.equal((await save({ original:renamed, previousCover:coverId, name:renamed, remove:"true" })).status, 200);
+  assert.equal((await fetch(url)).status, 404);
+  const fallback = await (await fetch(origin)).text();
+  assert.match(fallback, /class="book-cover" role="img" aria-label="도시 여행"/);
+  assert.ok(fallback.includes('class="book-title">도시 여행'));
 });

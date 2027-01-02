@@ -27,7 +27,9 @@ model Post {
 }
 
 model Category {
-  name String @id
+  name    String  @id
+  coverId String? @unique
+  cover   Bytes?
 }
 
 model Image {

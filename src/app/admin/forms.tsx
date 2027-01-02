@@ -59,7 +59,7 @@ export function Editor({ post, categories, admin, owner, autosave }: EditorProps
   const initial = autosave ?? post;
   const stale = !!autosave && !!post && autosave.baseVersion?.getTime() !== post.updatedAt.getTime();
   const [options, setOptions] = useState(categories);
-  const [category, setCategory] = useState(initial?.category.trim() || "일상");
+  const [category, setCategory] = useState(initial?.category.trim() || (categories.includes("일상") ? "일상" : categories[0]));
   const [newName, setNewName] = useState<string | null>(null);
   function addCategory() {
     const name = newName?.trim();

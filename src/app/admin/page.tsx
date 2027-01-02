@@ -43,6 +43,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   });
   return <section className="admin">
     <div className="tools"><h2>{user.admin ? "글 관리" : "내 글"} <sup>{posts.length + drafts.length}</sup></h2>
+      {user.admin && <Link href="/admin/categories">카테고리 관리</Link>}
       <Session action="logout" /><Link className="primary" href="/admin?edit=new">＋ 새 글</Link>
     </div>
     {drafts.map(d => <Link key={d.id} href={`/admin?edit=new&draft=${encodeURIComponent(d.id)}`} className="row">

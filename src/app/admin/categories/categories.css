@@ -1,0 +1,15 @@
+.categories { max-width: 810px; margin: 26px auto; }
+.categories h1 { font-size: 30px; margin-bottom: 32px; }
+.categories h2 { font-size: 16px; margin: 24px 0 8px; }
+.categories p { margin: 6px 0; font-size: 14px; color: var(--muted); }
+.categories input[hidden] { display: none; }
+.categories select { display: block; width: 100%; margin: 6px 0 16px; }
+.cover-layout { display: grid; grid-template-columns: 36% 1fr; gap: 7%; }
+.cover-preview { background: var(--primary-soft); padding: 34px 17% 24px; text-align: center; align-self: start; border-radius: 8px; }
+.cover-preview small { display: block; margin-top: 26px; }
+@media(max-width: 680px) {
+  .cover-layout { grid-template-columns: minmax(0,1fr); gap: 22px; }
+  .cover-preview { padding: 20px 0; }
+  .cover-preview .book-cover { width: 132px; margin: auto; }
+  .categories h1 { margin-bottom: 18px; font-size: 25px; }
+}
