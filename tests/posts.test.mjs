@@ -252,3 +252,28 @@ test("회원은 자신의 글만 수정하고 로그아웃된 세션은 다시 �
   assert.equal((await request("/account/api", { ...credentials, action: "login", password: randomUUID() })).status, 401);
   assert.equal((await request("/account/api", { ...credentials, action: "login" })).status, 200);
 });
+
+test("자동 저장은 공개본을 바꾸지 않고 수정 저장이 성공하면 정리된다", async () => {
+  let cookie = "";
+  const send = (action, data) => fetch(origin + "/admin/api", {
+    method: "POST", headers: { origin, cookie, "content-type": "application/json" },
+    body: JSON.stringify({ action, ...data }),
+  });
+  assert.equal((await send("autosave", {})).status, 401);
+  const login = await send("login", { password: env.ADMIN_PASSWORD });
+  cookie = login.headers.get("set-cookie").split(";")[0];
+  const data = { ...post, owner: "admin", slug: "auto-check", autosaveId: randomUUID(), revision: 0 };
+  assert.equal((await send("autosave", data)).status, 200);
+  assert.equal((await fetch(origin + "/posts/auto-check")).status, 404);
+  assert.equal((await send("autosave", data)).status, 409);
+  assert.equal((await send("autosave", { ...data, revision: 1, owner: "other" })).status, 409);
+  assert.equal((await send("autosave", { ...data, revision: 1 })).status, 200);
+  assert.equal((await send("publish", { ...data, revision: 2 })).status, 200);
+  const row = await db.post.findUniqueOrThrow({ where: { slug: data.slug } });
+  const edit = { ...data, id: row.id, version: row.updatedAt, autosaveId: randomUUID(), title: "비공개 수정본" };
+  assert.equal((await send("autosave", edit)).status, 200);
+  assert.doesNotMatch(await (await fetch(origin + "/posts/auto-check")).text(), /비공개 수정본/);
+  assert.equal((await send("keep", { ...edit, revision: 1 })).status, 200);
+  assert.match(await (await fetch(origin + "/posts/auto-check")).text(), /비공개 수정본/);
+  assert.equal(await db.autosave.count({ where: { id: { in: [data.autosaveId, edit.autosaveId] } } }), 0);
+});

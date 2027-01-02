@@ -38,11 +38,46 @@ export async function POST(request: Request) {
   }
 
   const id = field("id");
+  const owner = user.id ?? "admin";
+  const autosaveId = field("autosaveId");
+  const revision = Number(body.revision ?? 0);
+  if (autosaveId && (field("owner") !== owner || !Number.isSafeInteger(revision) || revision < 0)) {
+    return error("로그인 계정이나 저장 상태가 변경됐습니다.", 409);
+  }
+  const snapshot = { id: autosaveId, owner, postId: id || null, revision };
+  if (action === "discard" && autosaveId) {
+    const removed = await db.autosave.deleteMany({ where: snapshot });
+    return removed.count ? Response.json({}) : error("자동 저장본이 변경됐습니다.", 409);
+  }
   const scope = { id, authorId: user.admin ? undefined : user.id };
   const previous = id ? await db.post.findUnique({ where: scope }) : null;
   if (id && !previous) return error("글을 찾을 수 없습니다.", 404);
   if (id && (!previous || previous.updatedAt.toISOString() !== field("version"))) {
     return error("글이 변경되거나 삭제됐어요. 내용을 복사한 뒤 새로고침하세요.", 409);
+  }
+  if (action === "autosave") {
+    if (!autosaveId || autosaveId.length > 64) return error("저장할 글을 확인하세요.");
+    const fields = {
+      title: field("title"), content: field("content"), summary: field("summary"),
+      category: field("category"), slug: previous?.slug ?? field("slug"),
+    };
+    const select = { revision: true, savedAt: true };
+    try {
+      const saved = revision
+        ? await db.autosave.update({
+            where: { ...snapshot, baseVersion: previous?.updatedAt ?? null },
+            data: { ...fields, revision: { increment: 1 } }, select,
+          })
+        : await db.autosave.create({
+            data: { ...fields, id: autosaveId, owner, postId: id || null, baseVersion: previous?.updatedAt }, select,
+          });
+      return Response.json(saved);
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2025"].includes(e.code)) {
+        return error("다른 탭에서 저장한 글입니다. 내용을 복사한 뒤 다시 열어주세요.", 409);
+      }
+      throw e;
+    }
   }
   const where = { ...scope, updatedAt: previous?.updatedAt };
   if (action === "delete" && previous) {
@@ -69,10 +104,16 @@ export async function POST(request: Request) {
     category, summary: field("summary").trim(),
   };
   try {
-    if (previous) await db.post.update({ where, data });
-    else await db.post.create({ data: { ...data, authorId: user.id } });
+    await db.$transaction(async tx => {
+      if (autosaveId && revision) await tx.autosave.delete({ where: { ...snapshot, baseVersion: previous?.updatedAt ?? null } });
+      if (previous) await tx.post.update({ where, data });
+      else await tx.post.create({ data: { ...data, authorId: user.id } });
+    });
     return Response.json({});
   } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025") {
+      return error("저장본이 변경됐습니다. 내용을 복사한 뒤 다시 열어주세요.", 409);
+    }
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       return error("이미 사용 중인 글 주소입니다.", 409);
     }

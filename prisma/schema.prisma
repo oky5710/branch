@@ -8,15 +8,16 @@ datasource db {
 }
 
 model Post {
-  id          String    @id @default(cuid())
-  slug        String    @unique
+  autosaves   Autosave[]
+  id          String     @id @default(cuid())
+  slug        String     @unique
   title       String
   category    String
   summary     String
   content     String
-  publishedAt DateTime? @db.Timestamptz(3)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  publishedAt DateTime?  @db.Timestamptz(3)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
 
   authorId String?
   author   Member? @relation(fields: [authorId], references: [id], onDelete: Restrict)
@@ -57,4 +58,21 @@ model MemberSession {
 
   @@index([memberId])
   @@index([expiresAt])
+}
+
+model Autosave {
+  id          String    @id
+  owner       String
+  postId      String?
+  post        Post?     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  baseVersion DateTime?
+  revision    Int       @default(1)
+  title       String
+  slug        String
+  summary     String
+  category    String
+  content     String
+  savedAt     DateTime  @updatedAt
+
+  @@unique([owner, postId])
 }
